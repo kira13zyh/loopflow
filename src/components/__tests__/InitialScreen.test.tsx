@@ -104,10 +104,10 @@ describe('InitialScreen', () => {
     expect(screen.getByText('Unsupported file type')).toBeInTheDocument()
   })
 
-  it('shows Import Saved Session button (disabled)', () => {
+  it('shows Import Saved Session button (enabled)', () => {
     render(<InitialScreen {...defaultProps} />)
     const btn = screen.getByRole('button', { name: /import saved session/i })
     expect(btn).toBeInTheDocument()
-    expect(btn).toBeDisabled()
+    expect(btn).not.toBeDisabled()
   })
 })

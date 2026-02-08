@@ -1,13 +1,43 @@
-import { useState } from 'react'
+import { useState, useRef, useCallback } from 'react'
 import './App.css'
 import { SessionProvider, useSession } from './context/SessionContext'
+import { PlayerProvider } from './context/PlayerContext'
 import { InitialScreen } from './components/InitialScreen'
 import { VideoPlayer } from './components/VideoPlayer/VideoPlayer'
+import { TopToolbar } from './components/TopToolbar'
+import { SectionsSidebar } from './components/Sections/SectionsSidebar'
 import { ErrorToast } from './components/Modals/ErrorToast'
+import { LoadNewVideoModal } from './components/Modals/LoadNewVideoModal'
+import { FullscreenOverlay } from './components/FullscreenOverlay'
+import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts'
+import { useAutoHide } from './hooks/useAutoHide'
+import { useFullscreen } from './hooks/useFullscreen'
+import { buildExportData, getExportFilename, downloadJson } from './utils/session'
+import type { ExportedSession, PlayerAdapter } from './types'
 
 function AppContent() {
   const { state, dispatch } = useSession()
   const [error, setError] = useState<string | null>(null)
+  const [showModal, setShowModal] = useState(false)
+  const [playerAdapter, setPlayerAdapter] = useState<PlayerAdapter | null>(null)
+  const appRef = useRef<HTMLDivElement>(null)
+
+  const { isFullscreen } = useFullscreen(appRef)
+  const { visible: controlsVisible, onMouseMove } = useAutoHide({
+    containerRef: appRef,
+    enabled: !!state.video,
+  })
+
+  // Sync fullscreen state to context
+  if (isFullscreen !== state.isFullscreen) {
+    dispatch({ type: 'TOGGLE_FULLSCREEN' })
+  }
+
+  useKeyboardShortcuts({ state, dispatch, player: playerAdapter })
+
+  const handleAdapterChange = useCallback((adapter: PlayerAdapter | null) => {
+    setPlayerAdapter(adapter)
+  }, [])
 
   function handleLoadYouTube(url: string, videoId: string) {
     dispatch({
@@ -29,40 +59,91 @@ function AppContent() {
     })
   }
 
+  function handleImportSession(session: ExportedSession) {
+    dispatch({ type: 'IMPORT_SESSION', data: session })
+  }
+
   function handleVideoError(message: string) {
     setError(message)
     dispatch({ type: 'UNLOAD_VIDEO' })
   }
 
+  function handleLoadNewVideo() {
+    if (state.sections.length > 0) {
+      setShowModal(true)
+    } else {
+      dispatch({ type: 'UNLOAD_VIDEO' })
+    }
+  }
+
+  function handleSaveSession() {
+    const data = buildExportData(state)
+    if (data) {
+      const filename = getExportFilename(state.videoTitle)
+      downloadJson(data, filename)
+    }
+  }
+
+  function handleModalSave() {
+    handleSaveSession()
+    setShowModal(false)
+    dispatch({ type: 'UNLOAD_VIDEO' })
+  }
+
+  function handleModalDontSave() {
+    setShowModal(false)
+    dispatch({ type: 'UNLOAD_VIDEO' })
+  }
+
   if (!state.video) {
     return (
-      <InitialScreen
-        onLoadYouTube={handleLoadYouTube}
-        onLoadLocal={handleLoadLocal}
-      />
+      <>
+        <InitialScreen
+          onLoadYouTube={handleLoadYouTube}
+          onLoadLocal={handleLoadLocal}
+          onImportSession={handleImportSession}
+        />
+        <ErrorToast message={error} onDismiss={() => setError(null)} />
+      </>
     )
   }
 
   return (
-    <div className="h-screen bg-[#0f0f0f] text-white flex flex-col">
-      {/* Top bar — placeholder until TopToolbar in Prompt 7 */}
-      <div className="h-12 bg-gray-900 flex items-center px-4 shrink-0">
-        <span className="font-bold text-[#4ECDC4] mr-4">LoopFlow</span>
-        <span className="text-gray-300 truncate">{state.videoTitle}</span>
-      </div>
+    <PlayerProvider adapter={playerAdapter}>
+      <div
+        ref={appRef}
+        className={`h-screen bg-[#0f0f0f] text-white flex flex-col ${
+          !controlsVisible ? 'cursor-none' : ''
+        }`}
+        onMouseMove={onMouseMove}
+      >
+        {!state.isFullscreen && (
+          <TopToolbar
+            videoTitle={state.videoTitle}
+            isYouTube={state.video.type === 'youtube'}
+            onLoadNewVideo={handleLoadNewVideo}
+            onSaveSession={handleSaveSession}
+          />
+        )}
 
-      {/* Main content area */}
-      <div className="flex-1 flex min-h-0">
-        <VideoPlayer onError={handleVideoError} />
-
-        {/* Sidebar placeholder */}
-        <div className="w-[300px] bg-[#1a1a2e] border-l border-gray-700 p-4 shrink-0">
-          <p className="text-gray-500 text-sm">Sections sidebar coming soon</p>
+        <div className="flex-1 flex min-h-0">
+          <VideoPlayer onError={handleVideoError} onAdapterChange={handleAdapterChange} />
+          {!state.isFullscreen && <SectionsSidebar />}
         </div>
-      </div>
 
-      <ErrorToast message={error} onDismiss={() => setError(null)} />
-    </div>
+        {state.isFullscreen && <FullscreenOverlay />}
+
+        <LoadNewVideoModal
+          isOpen={showModal}
+          canSave={state.video?.type === 'youtube'}
+          onSave={handleModalSave}
+          onDontSave={handleModalDontSave}
+          onCancel={() => setShowModal(false)}
+        />
+
+        <ErrorToast message={error} onDismiss={() => setError(null)} />
+      </div>
+    </PlayerProvider>
   )
 }
 

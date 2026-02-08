@@ -1,17 +1,21 @@
 import { useRef, useState, type FormEvent, type ChangeEvent } from 'react'
 import { extractYouTubeVideoId } from '../utils/youtube'
 import { validateLocalFile } from '../utils/validators'
+import { validateImport } from '../utils/session'
 import { ErrorToast } from './Modals/ErrorToast'
+import type { ExportedSession } from '../types'
 
 interface InitialScreenProps {
   onLoadYouTube: (url: string, videoId: string) => void
   onLoadLocal?: (file: File, objectUrl: string) => void
+  onImportSession?: (session: ExportedSession) => void
 }
 
-export function InitialScreen({ onLoadYouTube, onLoadLocal }: InitialScreenProps) {
+export function InitialScreen({ onLoadYouTube, onLoadLocal, onImportSession }: InitialScreenProps) {
   const [youtubeUrl, setYoutubeUrl] = useState('')
   const [error, setError] = useState<string | null>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const importInputRef = useRef<HTMLInputElement>(null)
 
   function handleYouTubeSubmit(e: FormEvent) {
     e.preventDefault()
@@ -26,7 +30,6 @@ export function InitialScreen({ onLoadYouTube, onLoadLocal }: InitialScreenProps
   function handleFileChange(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
     if (!file) return
-    // Reset the input so the same file can be re-selected
     e.target.value = ''
 
     const result = validateLocalFile(file)
@@ -37,6 +40,28 @@ export function InitialScreen({ onLoadYouTube, onLoadLocal }: InitialScreenProps
 
     const objectUrl = URL.createObjectURL(file)
     onLoadLocal?.(file, objectUrl)
+  }
+
+  function handleImportChange(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0]
+    if (!file) return
+    e.target.value = ''
+
+    const reader = new FileReader()
+    reader.onload = () => {
+      try {
+        const data = JSON.parse(reader.result as string)
+        const result = validateImport(data)
+        if (result.valid && result.session) {
+          onImportSession?.(result.session)
+        } else {
+          setError(result.error || 'Invalid session file')
+        }
+      } catch {
+        setError('Invalid session file')
+      }
+    }
+    reader.readAsText(file)
   }
 
   return (
@@ -94,9 +119,17 @@ export function InitialScreen({ onLoadYouTube, onLoadLocal }: InitialScreenProps
         </div>
 
         {/* Import Session */}
+        <input
+          ref={importInputRef}
+          type="file"
+          accept=".json"
+          className="hidden"
+          onChange={handleImportChange}
+          data-testid="import-input"
+        />
         <button
-          disabled
-          className="w-full bg-gray-800 border border-gray-700 text-gray-400 rounded-md px-4 py-3 cursor-not-allowed opacity-50"
+          onClick={() => importInputRef.current?.click()}
+          className="w-full bg-gray-800 border border-gray-700 text-gray-300 hover:text-white hover:border-gray-500 rounded-md px-4 py-3 transition-colors"
         >
           Import Saved Session
         </button>
