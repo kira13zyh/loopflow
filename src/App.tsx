@@ -19,13 +19,28 @@ function AppContent() {
     })
   }
 
+  function handleLoadLocal(file: File, objectUrl: string) {
+    dispatch({
+      type: 'LOAD_LOCAL_VIDEO',
+      file,
+      objectUrl,
+      title: file.name,
+      duration: 0,
+    })
+  }
+
   function handleVideoError(message: string) {
     setError(message)
     dispatch({ type: 'UNLOAD_VIDEO' })
   }
 
   if (!state.video) {
-    return <InitialScreen onLoadYouTube={handleLoadYouTube} />
+    return (
+      <InitialScreen
+        onLoadYouTube={handleLoadYouTube}
+        onLoadLocal={handleLoadLocal}
+      />
+    )
   }
 
   return (

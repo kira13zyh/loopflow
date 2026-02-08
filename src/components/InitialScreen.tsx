@@ -1,14 +1,17 @@
-import { useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent, type ChangeEvent } from 'react'
 import { extractYouTubeVideoId } from '../utils/youtube'
+import { validateLocalFile } from '../utils/validators'
 import { ErrorToast } from './Modals/ErrorToast'
 
 interface InitialScreenProps {
   onLoadYouTube: (url: string, videoId: string) => void
+  onLoadLocal?: (file: File, objectUrl: string) => void
 }
 
-export function InitialScreen({ onLoadYouTube }: InitialScreenProps) {
+export function InitialScreen({ onLoadYouTube, onLoadLocal }: InitialScreenProps) {
   const [youtubeUrl, setYoutubeUrl] = useState('')
   const [error, setError] = useState<string | null>(null)
+  const fileInputRef = useRef<HTMLInputElement>(null)
 
   function handleYouTubeSubmit(e: FormEvent) {
     e.preventDefault()
@@ -18,6 +21,22 @@ export function InitialScreen({ onLoadYouTube }: InitialScreenProps) {
     } else {
       setError('Please enter a valid YouTube URL')
     }
+  }
+
+  function handleFileChange(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0]
+    if (!file) return
+    // Reset the input so the same file can be re-selected
+    e.target.value = ''
+
+    const result = validateLocalFile(file)
+    if (!result.valid) {
+      setError(result.error!)
+      return
+    }
+
+    const objectUrl = URL.createObjectURL(file)
+    onLoadLocal?.(file, objectUrl)
   }
 
   return (
@@ -53,9 +72,17 @@ export function InitialScreen({ onLoadYouTube }: InitialScreenProps) {
         </div>
 
         {/* Local File Upload */}
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="video/*"
+          className="hidden"
+          onChange={handleFileChange}
+          data-testid="file-input"
+        />
         <button
-          disabled
-          className="w-full bg-gray-800 border border-gray-700 text-gray-400 rounded-md px-4 py-3 mb-4 cursor-not-allowed opacity-50"
+          onClick={() => fileInputRef.current?.click()}
+          className="w-full bg-gray-800 border border-gray-700 text-gray-300 hover:text-white hover:border-gray-500 rounded-md px-4 py-3 mb-4 transition-colors"
         >
           Upload Video File
         </button>
