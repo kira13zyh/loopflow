@@ -82,7 +82,7 @@ export function validateImport(data: unknown): { valid: boolean; session?: Expor
   const settings = (obj.settings || {}) as Record<string, unknown>
   const rawSpeed = Number(settings.speed) || 1
   const speed = VALID_SPEEDS.includes(rawSpeed as PlaybackSpeed) ? rawSpeed : 1
-  const pauseDuration = Math.max(3, Math.min(30, Math.round(Number(settings.pauseDuration) || 3)))
+  const pauseDuration = Math.max(0, Math.min(30, Math.round(Number(settings.pauseDuration) ?? 3)))
 
   const rawSections = Array.isArray(obj.sections) ? obj.sections : []
   const sections = rawSections.filter((s: unknown) => {

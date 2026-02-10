@@ -59,33 +59,43 @@ export function useAutoLoop({
     const pd = pauseDurationRef.current
 
     isInCountdownRef.current = true
-    setIsInCountdown(true)
     p.pause()
 
-    const silentWait = Math.max(0, pd - 3) * 1000
+    // 0s → instant loop, no countdown
+    // 1-3s → show that many countdown numbers (e.g. 2s → "2", "1")
+    // 4+s → silent wait, then 3-2-1
+    const countdownDigits = Math.min(pd, 3)
+    const silentWait = Math.max(0, pd - countdownDigits) * 1000
+    const totalDuration = pd * 1000
+
+    if (pd === 0) {
+      // Instant loop — no countdown display
+      const currentPlayer = playerRef.current
+      const currentSection = activeSectionRef.current
+      if (currentPlayer && currentSection) {
+        currentPlayer.seekTo(currentSection.startTime)
+        currentPlayer.play()
+      }
+      isInCountdownRef.current = false
+      return
+    }
+
+    setIsInCountdown(true)
     const timers: ReturnType<typeof setTimeout>[] = []
 
-    timers.push(
-      setTimeout(() => {
-        setCountdownNumber(3)
-      }, silentWait)
-    )
+    // Schedule countdown digits: e.g. countdownDigits=2 → show "2" then "1"
+    for (let i = countdownDigits; i >= 1; i--) {
+      const delay = silentWait + (countdownDigits - i) * 1000
+      timers.push(
+        setTimeout(() => {
+          setCountdownNumber(i)
+        }, delay)
+      )
+    }
 
+    // Restart after full duration
     timers.push(
       setTimeout(() => {
-        setCountdownNumber(2)
-      }, silentWait + 1000)
-    )
-
-    timers.push(
-      setTimeout(() => {
-        setCountdownNumber(1)
-      }, silentWait + 2000)
-    )
-
-    timers.push(
-      setTimeout(() => {
-        // Use refs to get latest values
         const currentPlayer = playerRef.current
         const currentSection = activeSectionRef.current
         if (currentPlayer && currentSection) {
@@ -95,7 +105,7 @@ export function useAutoLoop({
         isInCountdownRef.current = false
         setIsInCountdown(false)
         setCountdownNumber(null)
-      }, silentWait + 3000)
+      }, totalDuration)
     )
 
     timersRef.current = timers

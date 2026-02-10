@@ -97,7 +97,7 @@ export function sessionReducer(state: SessionState, action: SessionAction): Sess
       return { ...state, playback: { ...state.playback, isAutoLoopEnabled: !state.playback.isAutoLoopEnabled } }
 
     case 'SET_PAUSE_DURATION': {
-      const duration = Math.max(3, Math.min(30, Math.round(action.duration)))
+      const duration = Math.max(0, Math.min(30, Math.round(action.duration)))
       return { ...state, playback: { ...state.playback, pauseDuration: duration } }
     }
 

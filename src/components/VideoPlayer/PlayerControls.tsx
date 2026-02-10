@@ -114,7 +114,7 @@ export function PlayerControls() {
             <label className="text-[10px] text-gray-400">Pause(s)</label>
             <input
               type="number"
-              min={3}
+              min={0}
               max={30}
               step={1}
               value={state.playback.pauseDuration}

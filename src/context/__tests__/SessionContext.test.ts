@@ -211,9 +211,11 @@ describe('sessionReducer', () => {
   })
 
   describe('SET_PAUSE_DURATION', () => {
-    it('clamps to 3-30 range', () => {
-      let result = sessionReducer(INITIAL_STATE, { type: 'SET_PAUSE_DURATION', duration: 1 })
-      expect(result.playback.pauseDuration).toBe(3)
+    it('clamps to 0-30 range', () => {
+      let result = sessionReducer(INITIAL_STATE, { type: 'SET_PAUSE_DURATION', duration: -5 })
+      expect(result.playback.pauseDuration).toBe(0)
+      result = sessionReducer(INITIAL_STATE, { type: 'SET_PAUSE_DURATION', duration: 0 })
+      expect(result.playback.pauseDuration).toBe(0)
       result = sessionReducer(INITIAL_STATE, { type: 'SET_PAUSE_DURATION', duration: 50 })
       expect(result.playback.pauseDuration).toBe(30)
       result = sessionReducer(INITIAL_STATE, { type: 'SET_PAUSE_DURATION', duration: 10 })
