@@ -4,9 +4,10 @@ import { SectionItem } from './SectionItem'
 
 interface SectionsSidebarProps {
   width?: number
+  mobile?: boolean
 }
 
-export function SectionsSidebar({ width = 300 }: SectionsSidebarProps) {
+export function SectionsSidebar({ width = 300, mobile }: SectionsSidebarProps) {
   const { state, dispatch } = useSession()
   const player = usePlayer()
 
@@ -36,7 +37,10 @@ export function SectionsSidebar({ width = 300 }: SectionsSidebarProps) {
   }
 
   return (
-    <div className="bg-[#1a1a2e] flex flex-col shrink-0 h-full" style={{ width: `${width}px` }}>
+    <div
+      className={`bg-[#1a1a2e] flex flex-col ${mobile ? 'w-full' : 'shrink-0 h-full'}`}
+      style={mobile ? undefined : { width: `${width}px` }}
+    >
       <div className="p-3">
         <button
           onClick={handleAddSection}
@@ -64,6 +68,7 @@ export function SectionsSidebar({ width = 300 }: SectionsSidebarProps) {
               onSelect={handleSelect}
               onDelete={handleDelete}
               onRename={handleRename}
+              mobile={mobile}
             />
           ))
         )}

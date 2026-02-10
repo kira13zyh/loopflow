@@ -126,13 +126,78 @@ export function Timeline() {
       }
     }
 
+    // Touch events
+    function handleTouchMove(e: TouchEvent) {
+      if (!isDraggingRef.current) return
+      const clientX = e.touches[0].clientX
+
+      if (!didDragRef.current && Math.abs(clientX - dragStartXRef.current) >= DRAG_THRESHOLD) {
+        didDragRef.current = true
+      }
+
+      if (didDragRef.current) {
+        e.preventDefault()
+        const time = calcTimeFromX(clientX)
+        if (time !== null && player) {
+          player.seekTo(time)
+          dispatch({ type: 'SET_CURRENT_TIME', time })
+        }
+      }
+    }
+
+    function handleTouchEnd(e: TouchEvent) {
+      if (!isDraggingRef.current) return
+      isDraggingRef.current = false
+
+      if (didDragRef.current) {
+        const clientX = e.changedTouches[0].clientX
+        const time = calcTimeFromX(clientX)
+        if (time !== null && player) {
+          player.seekTo(time)
+          dispatch({ type: 'SET_CURRENT_TIME', time })
+        }
+        if (wasPlayingRef.current && player) {
+          player.play()
+          dispatch({ type: 'SET_PLAYING', isPlaying: true })
+        }
+      } else {
+        const clientX = e.changedTouches[0].clientX
+        const time = calcTimeFromX(clientX)
+        if (time !== null) {
+          handleTimelineClick(time)
+        }
+        if (wasPlayingRef.current && player) {
+          player.play()
+          dispatch({ type: 'SET_PLAYING', isPlaying: true })
+        }
+      }
+    }
+
     window.addEventListener('mousemove', handleMouseMove)
     window.addEventListener('mouseup', handleMouseUp)
+    window.addEventListener('touchmove', handleTouchMove, { passive: false })
+    window.addEventListener('touchend', handleTouchEnd)
     return () => {
       window.removeEventListener('mousemove', handleMouseMove)
       window.removeEventListener('mouseup', handleMouseUp)
+      window.removeEventListener('touchmove', handleTouchMove)
+      window.removeEventListener('touchend', handleTouchEnd)
     }
   }) // intentionally no deps — uses refs and latest state via closure
+
+  function handleTouchStart(e: React.TouchEvent) {
+    e.preventDefault()
+    const clientX = e.touches[0].clientX
+    isDraggingRef.current = true
+    dragStartXRef.current = clientX
+    didDragRef.current = false
+    wasPlayingRef.current = state.isPlaying
+
+    if (state.isPlaying && player) {
+      player.pause()
+      dispatch({ type: 'SET_PLAYING', isPlaying: false })
+    }
+  }
 
   function handleHoverMove(e: React.MouseEvent) {
     const time = calcTimeFromX(e.clientX)
@@ -203,6 +268,7 @@ export function Timeline() {
         onMouseDown={handleMouseDown}
         onMouseMove={handleHoverMove}
         onMouseLeave={handleMouseLeave}
+        onTouchStart={handleTouchStart}
         data-testid="timeline-track"
       >
         {/* Background track */}

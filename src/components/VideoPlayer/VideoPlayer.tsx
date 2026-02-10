@@ -6,15 +6,33 @@ import { LocalPlayer } from './LocalPlayer'
 import { Timeline } from './Timeline'
 import { PlayerControls } from './PlayerControls'
 import { CountdownOverlay } from './CountdownOverlay'
+import { RecordingIndicator } from '../Recording/RecordingIndicator'
 import { useAutoLoop } from '../../hooks/useAutoLoop'
 import type { PlayerAdapter } from '../../types'
 
 interface VideoPlayerProps {
   onError: (message: string) => void
   onAdapterChange?: (adapter: PlayerAdapter | null) => void
+  onLocalVideoElement?: (el: HTMLVideoElement | null) => void
+  onVideoAreaElement?: (el: HTMLDivElement | null) => void
+  canRecord?: boolean
+  recordingMode?: 'composite' | 'screen-composite' | 'webcam-only' | null
+  onStartRecording?: () => void
+  onStopRecording?: () => void
+  isMobile?: boolean
 }
 
-export function VideoPlayer({ onError, onAdapterChange }: VideoPlayerProps) {
+export function VideoPlayer({
+  onError,
+  onAdapterChange,
+  onLocalVideoElement,
+  onVideoAreaElement,
+  canRecord,
+  recordingMode,
+  onStartRecording,
+  onStopRecording,
+  isMobile,
+}: VideoPlayerProps) {
   const { state, dispatch } = useSession()
   const player = usePlayer()
   const prevObjectUrlRef = useRef<string | null>(null)
@@ -94,6 +112,7 @@ export function VideoPlayer({ onError, onAdapterChange }: VideoPlayerProps) {
   return (
     <div className="relative flex-1 flex flex-col min-h-0">
       <div
+        ref={(el) => onVideoAreaElement?.(el)}
         className="flex-1 bg-black min-h-0 relative cursor-pointer"
         style={isMirrored ? { transform: 'scaleX(-1)' } : undefined}
         onClick={handleVideoClick}
@@ -111,8 +130,10 @@ export function VideoPlayer({ onError, onAdapterChange }: VideoPlayerProps) {
             fileName={state.videoTitle}
             onAdapterReady={handleAdapterReady}
             onError={onError}
+            videoElementRef={onLocalVideoElement}
           />
         )}
+        <RecordingIndicator />
       </div>
 
       <CountdownOverlay
@@ -122,7 +143,13 @@ export function VideoPlayer({ onError, onAdapterChange }: VideoPlayerProps) {
 
       <div className="bg-black/50">
         <Timeline />
-        <PlayerControls />
+        <PlayerControls
+          canRecord={canRecord ?? false}
+          recordingMode={recordingMode ?? null}
+          onStartRecording={onStartRecording}
+          onStopRecording={onStopRecording}
+          isMobile={isMobile}
+        />
       </div>
     </div>
   )

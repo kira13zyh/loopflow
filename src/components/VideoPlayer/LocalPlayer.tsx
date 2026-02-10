@@ -8,9 +8,10 @@ interface LocalPlayerProps {
   fileName: string
   onAdapterReady: (adapter: PlayerAdapter) => void
   onError: (message: string) => void
+  videoElementRef?: (el: HTMLVideoElement | null) => void
 }
 
-export function LocalPlayer({ src, fileName, onAdapterReady, onError }: LocalPlayerProps) {
+export function LocalPlayer({ src, fileName, onAdapterReady, onError, videoElementRef }: LocalPlayerProps) {
   const videoRef = useRef<HTMLVideoElement>(null)
   const { dispatch } = useSession()
 
@@ -53,7 +54,10 @@ export function LocalPlayer({ src, fileName, onAdapterReady, onError }: LocalPla
 
   return (
     <video
-      ref={videoRef}
+      ref={(el) => {
+        (videoRef as React.MutableRefObject<HTMLVideoElement | null>).current = el
+        videoElementRef?.(el)
+      }}
       src={src}
       className="w-full h-full object-contain"
     />

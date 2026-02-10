@@ -8,9 +8,10 @@ interface SectionItemProps {
   onSelect: (id: string) => void
   onDelete: (id: string) => void
   onRename: (id: string, name: string) => void
+  mobile?: boolean
 }
 
-export function SectionItem({ section, isActive, onSelect, onDelete, onRename }: SectionItemProps) {
+export function SectionItem({ section, isActive, onSelect, onDelete, onRename, mobile }: SectionItemProps) {
   const [isEditing, setIsEditing] = useState(false)
   const [editName, setEditName] = useState(section.name)
   const inputRef = useRef<HTMLInputElement>(null)
@@ -95,7 +96,7 @@ export function SectionItem({ section, isActive, onSelect, onDelete, onRename }:
             setEditName(section.name)
             setIsEditing(true)
           }}
-          className="text-gray-600 hover:text-[#4ECDC4] opacity-0 group-hover:opacity-100 transition-opacity text-xs shrink-0"
+          className={`text-gray-600 hover:text-[#4ECDC4] transition-opacity text-xs shrink-0 ${mobile ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'}`}
           aria-label={`Rename ${section.name}`}
         >
           ✎
@@ -108,7 +109,7 @@ export function SectionItem({ section, isActive, onSelect, onDelete, onRename }:
           e.stopPropagation()
           onDelete(section.id)
         }}
-        className="text-gray-600 hover:text-red-400 opacity-0 group-hover:opacity-100 transition-opacity text-xs shrink-0"
+        className={`text-gray-600 hover:text-red-400 transition-opacity text-xs shrink-0 ${mobile ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'}`}
         aria-label={`Delete ${section.name}`}
       >
         ✕

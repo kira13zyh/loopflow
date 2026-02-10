@@ -1,1 +1,25 @@
 @import "tailwindcss";
+
+/* Mobile viewport height fix (Safari address bar) */
+.h-dvh {
+  height: 100dvh;
+}
+
+/* Safe area insets for notched devices */
+.safe-area-bottom {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.safe-area-top {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+/* Recording pulse animation */
+@keyframes recording-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
+}
+
+.animate-recording-pulse {
+  animation: recording-pulse 1.2s ease-in-out infinite;
+}

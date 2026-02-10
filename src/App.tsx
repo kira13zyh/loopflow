@@ -8,8 +8,13 @@ import { TopToolbar } from './components/TopToolbar'
 import { SectionsSidebar } from './components/Sections/SectionsSidebar'
 import { ErrorToast } from './components/Modals/ErrorToast'
 import { LoadNewVideoModal } from './components/Modals/LoadNewVideoModal'
+import { WebcamFeed } from './components/Webcam/WebcamFeed'
+import { MobileBottomSheet } from './components/Mobile/MobileBottomSheet'
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts'
 import { useAutoHide } from './hooks/useAutoHide'
+import { useWebcam } from './hooks/useWebcam'
+import { useBreakpoint } from './hooks/useBreakpoint'
+import { useRecorder } from './hooks/useRecorder'
 import { buildExportData, getExportFilename, downloadJson } from './utils/session'
 import type { ExportedSession, PlayerAdapter } from './types'
 
@@ -21,10 +26,24 @@ function AppContent() {
   const [sidebarWidth, setSidebarWidth] = useState(300)
   const isResizingRef = useRef(false)
   const appRef = useRef<HTMLDivElement>(null)
+  const breakpoint = useBreakpoint()
+  const isMobile = breakpoint === 'mobile'
+  const { videoRef: webcamVideoRef, streamRef: webcamStreamRef, retryPermission } = useWebcam()
+  const localVideoElRef = useRef<HTMLVideoElement | null>(null)
+  const videoAreaRef = useRef<HTMLDivElement | null>(null)
+  const { startRecording, stopRecording, canRecord, recordingMode } = useRecorder({
+    videoElementRef: localVideoElRef,
+    webcamStreamRef,
+    webcamVideoRef,
+    videoAreaRef,
+    isYouTube: state.video?.type === 'youtube' || false,
+  })
+
+  const [showSectionsSheet, setShowSectionsSheet] = useState(false)
 
   const { visible: controlsVisible, onMouseMove } = useAutoHide({
     containerRef: appRef,
-    enabled: !!state.video,
+    enabled: !!state.video && !isMobile,
   })
 
   useKeyboardShortcuts({ state, dispatch, player: playerAdapter })
@@ -137,27 +156,62 @@ function AppContent() {
     <PlayerProvider adapter={playerAdapter}>
       <div
         ref={appRef}
-        className={`h-screen bg-[#0f0f0f] text-white flex flex-col ${
-          !controlsVisible ? 'cursor-none' : ''
+        className={`h-dvh bg-[#0f0f0f] text-white flex flex-col ${
+          !controlsVisible && !isMobile ? 'cursor-none' : ''
         }`}
-        onMouseMove={onMouseMove}
+        onMouseMove={isMobile ? undefined : onMouseMove}
       >
         <TopToolbar
           videoTitle={state.videoTitle}
           isYouTube={state.video.type === 'youtube'}
           onLoadNewVideo={handleLoadNewVideo}
           onSaveSession={handleSaveSession}
+          isMobile={isMobile}
         />
 
         <div className="flex-1 flex min-h-0">
-          <VideoPlayer onError={handleVideoError} onAdapterChange={handleAdapterChange} />
+          <div className="flex-1 flex flex-col min-h-0 min-w-0">
+            <div className={`flex-1 flex min-h-0 ${isMobile ? 'flex-col' : 'flex-row'}`}>
+              <VideoPlayer
+                onError={handleVideoError}
+                onAdapterChange={handleAdapterChange}
+                onLocalVideoElement={(el) => { localVideoElRef.current = el }}
+                onVideoAreaElement={(el) => { videoAreaRef.current = el }}
+                canRecord={canRecord}
+                recordingMode={recordingMode}
+                onStartRecording={startRecording}
+                onStopRecording={stopRecording}
+                isMobile={isMobile}
+              />
+              {state.webcam.isEnabled && (
+                <WebcamFeed videoRef={webcamVideoRef} streamRef={webcamStreamRef} retryPermission={retryPermission} />
+              )}
+            </div>
+          </div>
           {/* Resize handle */}
-          <div
-            className="w-1 bg-gray-700 hover:bg-[#4ECDC4] cursor-col-resize shrink-0 transition-colors"
-            onMouseDown={handleResizeStart}
-          />
-          <SectionsSidebar width={sidebarWidth} />
+          {!isMobile && (
+            <div
+              className="w-1 bg-gray-700 hover:bg-[#4ECDC4] cursor-col-resize shrink-0 transition-colors"
+              onMouseDown={handleResizeStart}
+            />
+          )}
+          {!isMobile && <SectionsSidebar width={sidebarWidth} />}
         </div>
+
+        {/* Mobile: Sections button + bottom sheet */}
+        {isMobile && (
+          <>
+            <button
+              onClick={() => setShowSectionsSheet(true)}
+              className="shrink-0 bg-gray-900 border-t border-gray-800 text-gray-300 py-2.5 text-sm font-medium safe-area-bottom"
+            >
+              Sections ({state.sections.length})
+            </button>
+            <MobileBottomSheet isOpen={showSectionsSheet} onClose={() => setShowSectionsSheet(false)}>
+              <SectionsSidebar mobile />
+            </MobileBottomSheet>
+          </>
+        )}
 
         <LoadNewVideoModal
           isOpen={showModal}

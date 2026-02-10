@@ -65,10 +65,10 @@ export function InitialScreen({ onLoadYouTube, onLoadLocal, onImportSession }: I
   }
 
   return (
-    <div className="min-h-screen bg-[#0f0f0f] flex flex-col items-center justify-center text-white">
-      <div className="w-full max-w-md px-6">
-        <h1 className="text-5xl font-bold mb-2 text-center">LoopFlow</h1>
-        <p className="text-gray-400 text-lg mb-10 text-center">Dance Practice Video Looper</p>
+    <div className="min-h-dvh bg-[#0f0f0f] flex flex-col items-center justify-center text-white safe-area-top safe-area-bottom">
+      <div className="w-full max-w-md px-4 sm:px-6">
+        <h1 className="text-4xl sm:text-5xl font-bold mb-2 text-center">LoopFlow</h1>
+        <p className="text-gray-400 text-base sm:text-lg mb-8 sm:mb-10 text-center">Dance Practice Video Looper</p>
 
         {/* YouTube URL */}
         <form onSubmit={handleYouTubeSubmit} className="mb-6">

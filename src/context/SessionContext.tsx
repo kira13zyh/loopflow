@@ -22,6 +22,22 @@ export const INITIAL_STATE: SessionState = {
 
   creationMode: { active: false },
   controlsVisible: true,
+
+  webcam: {
+    isEnabled: false,
+    isMirrored: true,
+    permission: 'prompt',
+    deviceId: null,
+    errorMessage: null,
+  },
+  recording: {
+    status: 'idle',
+    startedAt: null,
+    duration: 0,
+    blobUrl: null,
+    fileName: null,
+    mode: null,
+  },
 }
 
 const DEFAULT_PLAYBACK = INITIAL_STATE.playback
@@ -146,6 +162,48 @@ export function sessionReducer(state: SessionState, action: SessionAction): Sess
         },
       }
     }
+
+    // --- Webcam ---
+    case 'TOGGLE_WEBCAM':
+      return { ...state, webcam: { ...state.webcam, isEnabled: !state.webcam.isEnabled } }
+
+    case 'SET_WEBCAM_PERMISSION':
+      return {
+        ...state,
+        webcam: {
+          ...state.webcam,
+          permission: action.permission,
+          errorMessage: action.errorMessage ?? null,
+        },
+      }
+
+    case 'SET_WEBCAM_MIRRORED':
+      return { ...state, webcam: { ...state.webcam, isMirrored: action.isMirrored } }
+
+    case 'SET_WEBCAM_DEVICE':
+      return { ...state, webcam: { ...state.webcam, deviceId: action.deviceId } }
+
+    // --- Recording ---
+    case 'SET_RECORDING_STATUS':
+      return { ...state, recording: { ...state.recording, status: action.status } }
+
+    case 'SET_RECORDING_STARTED':
+      return {
+        ...state,
+        recording: { ...state.recording, status: 'recording', startedAt: action.startedAt, mode: action.mode, duration: 0 },
+      }
+
+    case 'SET_RECORDING_DURATION':
+      return { ...state, recording: { ...state.recording, duration: action.duration } }
+
+    case 'SET_RECORDING_BLOB':
+      return {
+        ...state,
+        recording: { ...state.recording, status: 'done', blobUrl: action.blobUrl, fileName: action.fileName },
+      }
+
+    case 'CLEAR_RECORDING':
+      return { ...state, recording: INITIAL_STATE.recording }
 
     default:
       return state

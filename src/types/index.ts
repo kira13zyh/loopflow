@@ -23,6 +23,29 @@ export interface PlaybackSettings {
   pauseDuration: number
 }
 
+// --- Webcam & Recording ---
+
+export type CameraPermission = 'prompt' | 'granted' | 'denied' | 'error'
+
+export interface WebcamState {
+  isEnabled: boolean
+  isMirrored: boolean
+  permission: CameraPermission
+  deviceId: string | null
+  errorMessage: string | null
+}
+
+export type RecordingStatus = 'idle' | 'recording' | 'stopping' | 'done'
+
+export interface RecordingState {
+  status: RecordingStatus
+  startedAt: number | null
+  duration: number
+  blobUrl: string | null
+  fileName: string | null
+  mode: 'composite' | 'screen-composite' | 'webcam-only' | null
+}
+
 // --- Creation Mode ---
 
 export type CreationMode =
@@ -47,6 +70,9 @@ export interface SessionState {
 
   creationMode: CreationMode
   controlsVisible: boolean
+
+  webcam: WebcamState
+  recording: RecordingState
 }
 
 // --- Exported Session (JSON schema) ---
@@ -100,6 +126,19 @@ export type SessionAction =
   | { type: 'CANCEL_CREATION_MODE' }
   | { type: 'SET_CONTROLS_VISIBLE'; visible: boolean }
   | { type: 'IMPORT_SESSION'; data: ExportedSession }
+
+  // Webcam actions
+  | { type: 'TOGGLE_WEBCAM' }
+  | { type: 'SET_WEBCAM_PERMISSION'; permission: CameraPermission; errorMessage?: string | null }
+  | { type: 'SET_WEBCAM_MIRRORED'; isMirrored: boolean }
+  | { type: 'SET_WEBCAM_DEVICE'; deviceId: string | null }
+
+  // Recording actions
+  | { type: 'SET_RECORDING_STATUS'; status: RecordingStatus }
+  | { type: 'SET_RECORDING_STARTED'; startedAt: number; mode: 'composite' | 'screen-composite' | 'webcam-only' }
+  | { type: 'SET_RECORDING_DURATION'; duration: number }
+  | { type: 'SET_RECORDING_BLOB'; blobUrl: string; fileName: string }
+  | { type: 'CLEAR_RECORDING' }
 
 // --- Player Adapter ---
 
