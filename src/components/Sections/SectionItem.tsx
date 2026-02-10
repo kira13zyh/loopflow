@@ -87,6 +87,21 @@ export function SectionItem({ section, isActive, onSelect, onDelete, onRename }:
         </span>
       )}
 
+      {/* Edit button */}
+      {!isEditing && (
+        <button
+          onClick={e => {
+            e.stopPropagation()
+            setEditName(section.name)
+            setIsEditing(true)
+          }}
+          className="text-gray-600 hover:text-[#4ECDC4] opacity-0 group-hover:opacity-100 transition-opacity text-xs shrink-0"
+          aria-label={`Rename ${section.name}`}
+        >
+          ✎
+        </button>
+      )}
+
       {/* Delete button */}
       <button
         onClick={e => {

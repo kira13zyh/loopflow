@@ -1,9 +1,11 @@
-import { useRef, useCallback, useState } from 'react'
+import { useRef, useCallback, useState, useEffect } from 'react'
 import { v4 as uuid } from 'uuid'
 import { useSession } from '../../context/SessionContext'
 import { usePlayer } from '../../context/PlayerContext'
 import { assignColor } from '../../utils/colors'
 import { formatTime } from '../../utils/time'
+
+const DRAG_THRESHOLD = 4 // pixels — below this counts as a click
 
 export function Timeline() {
   const { state, dispatch } = useSession()
@@ -11,6 +13,12 @@ export function Timeline() {
   const trackRef = useRef<HTMLDivElement>(null)
   const [hoverTime, setHoverTime] = useState<number | null>(null)
   const [hoverX, setHoverX] = useState(0)
+
+  // Scrub/drag state
+  const isDraggingRef = useRef(false)
+  const dragStartXRef = useRef(0)
+  const didDragRef = useRef(false)
+  const wasPlayingRef = useRef(false)
 
   const duration = state.videoDuration
   const progress = duration > 0 ? (state.currentTime / duration) * 100 : 0
@@ -26,10 +34,8 @@ export function Timeline() {
     [duration]
   )
 
-  function handleClick(e: React.MouseEvent) {
-    const time = calcTimeFromX(e.clientX)
-    if (time === null) return
-
+  // Handle click (not drag) — set creation points or seek
+  function handleTimelineClick(time: number) {
     if (state.creationMode.active) {
       if (state.creationMode.startTime === null) {
         dispatch({ type: 'SET_CREATION_START', time: Math.round(time) })
@@ -55,7 +61,80 @@ export function Timeline() {
     }
   }
 
-  function handleMouseMove(e: React.MouseEvent) {
+  // Mousedown: start tracking for potential drag
+  function handleMouseDown(e: React.MouseEvent) {
+    if (e.button !== 0) return // left click only
+    e.preventDefault()
+    isDraggingRef.current = true
+    dragStartXRef.current = e.clientX
+    didDragRef.current = false
+    wasPlayingRef.current = state.isPlaying
+
+    // Pause during scrub
+    if (state.isPlaying && player) {
+      player.pause()
+      dispatch({ type: 'SET_PLAYING', isPlaying: false })
+    }
+  }
+
+  // Global mousemove/mouseup for scrubbing
+  useEffect(() => {
+    function handleMouseMove(e: MouseEvent) {
+      if (!isDraggingRef.current) return
+
+      // Check if exceeded drag threshold
+      if (!didDragRef.current && Math.abs(e.clientX - dragStartXRef.current) >= DRAG_THRESHOLD) {
+        didDragRef.current = true
+      }
+
+      if (didDragRef.current) {
+        const time = calcTimeFromX(e.clientX)
+        if (time !== null && player) {
+          player.seekTo(time)
+          dispatch({ type: 'SET_CURRENT_TIME', time })
+        }
+      }
+    }
+
+    function handleMouseUp(e: MouseEvent) {
+      if (!isDraggingRef.current) return
+      isDraggingRef.current = false
+
+      if (didDragRef.current) {
+        // Was a drag — finalize scrub position
+        const time = calcTimeFromX(e.clientX)
+        if (time !== null && player) {
+          player.seekTo(time)
+          dispatch({ type: 'SET_CURRENT_TIME', time })
+        }
+        // Resume playing if was playing before scrub
+        if (wasPlayingRef.current && player) {
+          player.play()
+          dispatch({ type: 'SET_PLAYING', isPlaying: true })
+        }
+      } else {
+        // Was a click — handle as click action
+        const time = calcTimeFromX(e.clientX)
+        if (time !== null) {
+          handleTimelineClick(time)
+        }
+        // Resume playing if was playing before
+        if (wasPlayingRef.current && player) {
+          player.play()
+          dispatch({ type: 'SET_PLAYING', isPlaying: true })
+        }
+      }
+    }
+
+    window.addEventListener('mousemove', handleMouseMove)
+    window.addEventListener('mouseup', handleMouseUp)
+    return () => {
+      window.removeEventListener('mousemove', handleMouseMove)
+      window.removeEventListener('mouseup', handleMouseUp)
+    }
+  }) // intentionally no deps — uses refs and latest state via closure
+
+  function handleHoverMove(e: React.MouseEvent) {
     const time = calcTimeFromX(e.clientX)
     if (time !== null) {
       setHoverTime(time)
@@ -107,7 +186,7 @@ export function Timeline() {
         <div className="text-center text-xs text-[#4ECDC4] mb-1 flex items-center justify-center gap-2">
           <span>
             {state.creationMode.startTime === null
-              ? 'Click timeline to set start point'
+              ? 'Click timeline to set start point — drag to scrub/preview'
               : 'Click timeline to set end point'}
           </span>
           <span className="text-gray-500 text-[10px]">Press Escape to cancel</span>
@@ -121,8 +200,8 @@ export function Timeline() {
           isCreating ? 'ring-2 ring-[#4ECDC4] animate-pulse rounded' : ''
         }`}
         style={{ cursor: isCreating ? 'crosshair' : 'pointer' }}
-        onClick={handleClick}
-        onMouseMove={handleMouseMove}
+        onMouseDown={handleMouseDown}
+        onMouseMove={handleHoverMove}
         onMouseLeave={handleMouseLeave}
         data-testid="timeline-track"
       >

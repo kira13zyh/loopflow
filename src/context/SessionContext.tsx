@@ -20,7 +20,6 @@ export const INITIAL_STATE: SessionState = {
   currentTime: 0,
   volume: 80,
 
-  isFullscreen: false,
   creationMode: { active: false },
   controlsVisible: true,
 }
@@ -110,11 +109,12 @@ export function sessionReducer(state: SessionState, action: SessionAction): Sess
     case 'SET_VOLUME':
       return { ...state, volume: action.volume }
 
-    case 'TOGGLE_FULLSCREEN':
-      return { ...state, isFullscreen: !state.isFullscreen }
-
     case 'ENTER_CREATION_MODE':
-      return { ...state, creationMode: { active: true, startTime: null } }
+      return {
+        ...state,
+        creationMode: { active: true, startTime: null },
+        playback: { ...state.playback, isAutoLoopEnabled: false },
+      }
 
     case 'SET_CREATION_START':
       return { ...state, creationMode: { active: true, startTime: action.time } }

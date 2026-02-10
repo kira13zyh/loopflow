@@ -17,7 +17,7 @@ Phase D: Section System    → Create, list, navigate, highlight sections
 Phase E: Advanced Playback → Speed, mirror, auto-loop, countdown
 Phase F: Section Editing   → Rename, delete, creation mode, boundary dragging
 Phase G: Session I/O       → JSON export, import, load-new-video modal
-Phase H: Fullscreen & UX   → Fullscreen mode, auto-hide, keyboard shortcuts, polish
+Phase H: UX & Polish       → Auto-hide, keyboard shortcuts, resizable sidebar, polish
 ```
 
 ### Iterative Breakdown (Round 1 → Round 2 → Final Steps)
@@ -100,18 +100,17 @@ Phase G: Session I/O
     Prompt 19 → JSON import + InitialScreen import button
     Prompt 20 → Load New Video modal
 
-Phase H: Fullscreen & UX
-  Round 1: "Fullscreen, auto-hide, keyboard shortcuts, polish"
+Phase H: UX & Polish
+  Round 1: "Auto-hide, keyboard shortcuts, resizable sidebar, polish"
   Round 2:
     H1. Keyboard shortcuts
     H2. Auto-hide controls
-    H3. Fullscreen mode + overlay
-    H4. Visual polish pass
+    H3. Visual polish pass + resizable sidebar
   Final:
     Prompt 21 → Keyboard shortcuts
     Prompt 22 → Auto-hide controls
-    Prompt 23 → Fullscreen mode + section overlay
-    Prompt 24 → Visual polish + responsive layout + final integration test
+    Prompt 23 → [REMOVED — fullscreen feature removed]
+    Prompt 24 → Visual polish + resizable sidebar + final integration test
 ```
 
 ---
@@ -190,7 +189,6 @@ Scaffold a Vite + React + TypeScript project with the following:
        Modals/
          LoadNewVideoModal.tsx
          ErrorToast.tsx
-       FullscreenOverlay.tsx
      context/
        SessionContext.tsx
      hooks/
@@ -199,7 +197,6 @@ Scaffold a Vite + React + TypeScript project with the following:
        useAutoLoop.ts
        useKeyboardShortcuts.ts
        useAutoHide.ts
-       useFullscreen.ts
      utils/
        youtube.ts
        time.ts
@@ -327,8 +324,8 @@ management layer. Write tests FIRST, then implement.
 
 Create and export:
 - INITIAL_STATE: SessionState (all defaults — no video, empty sections, speed 1,
-  mirror off, auto-loop off, pauseDuration 3, volume 80, not fullscreen, creation
-  mode inactive, controls visible)
+  mirror off, auto-loop off, pauseDuration 3, volume 80, creation mode inactive,
+  controls visible)
 - sessionReducer(state: SessionState, action: SessionAction): SessionState
 
 Reducer behavior for each action type:
@@ -351,8 +348,7 @@ SET_PAUSE_DURATION: clamp to 3-30, update playback.pauseDuration
 SET_PLAYING: update isPlaying
 SET_CURRENT_TIME: update currentTime
 SET_VOLUME: update volume
-TOGGLE_FULLSCREEN: toggle isFullscreen
-ENTER_CREATION_MODE: set creationMode to { active: true, startTime: null }
+ENTER_CREATION_MODE: set creationMode to { active: true, startTime: null }, also disable auto-loop
 SET_CREATION_START: set creationMode to { active: true, startTime: <value> }
 CANCEL_CREATION_MODE: set creationMode to { active: false }
 IMPORT_SESSION: restore video, sections, and settings from ExportedSession data
@@ -683,7 +679,7 @@ flex layout with items centered, px-4 spacing.
 Implement the full layout structure:
 
 When no video loaded (state.video === null):
-  - Render <InitialScreen> fullscreen
+  - Render <InitialScreen> (full viewport)
 
 When video is loaded:
   - TopToolbar (fixed, top)
@@ -744,6 +740,11 @@ Layout:
 Interactions:
 - Click on track: calculate clicked time as (clickX / trackWidth) * duration,
   call player.seekTo(time), dispatch SET_CURRENT_TIME
+- Drag-to-scrub: mousedown starts tracking, if mouse moves more than 4px
+  threshold, treat as a drag — continuously seek the player to the cursor
+  position for real-time video preview. Pause during scrub, resume if was
+  playing before. On mouseup without exceeding threshold, treat as a click.
+  Attach mousemove/mouseup to window for smooth out-of-bounds dragging.
 - When in creation mode (state.creationMode.active):
   - Click sets start point (dispatch SET_CREATION_START) if startTime is null
   - Click sets end point and creates section if startTime is set
@@ -751,6 +752,8 @@ Interactions:
   - For section creation: round to nearest second, generate section id (uuid),
     assign color via assignColor(), use formatTime for default name,
     dispatch ADD_SECTION, then dispatch CANCEL_CREATION_MODE
+  - Drag-to-scrub also works in creation mode (for previewing video position
+    before setting start/end points)
 - Creation mode visual: when active, add a colored highlight/border to the
   track to indicate mode is active
 
@@ -781,8 +784,8 @@ Run all tests. Everything should pass.
 
 ```text
 Building on LoopFlow's Timeline, implement the PlayerControls bar. This prompt
-covers play/pause, time display, and volume. Speed, mirror, auto-loop, and
-fullscreen buttons will be added in later prompts as placeholders.
+covers play/pause, time display, and volume. Speed, mirror, and auto-loop
+buttons will be added in later prompts as placeholders.
 
 ## PlayerControls (src/components/VideoPlayer/PlayerControls.tsx)
 
@@ -804,7 +807,6 @@ Layout — horizontal bar below (or overlaying bottom of) the video:
 - Right group:
   - Volume: range input (0-100), updates player.setVolume() and dispatches
     SET_VOLUME
-  - Fullscreen button: render "Fullscreen" text (functional in Prompt 23)
 
 Style: dark semi-transparent background (bg-black/70), white text/icons,
 flex layout with justify-between, items-center, py-2 px-4.
@@ -822,7 +824,7 @@ flex layout with justify-between, items-center, py-2 px-4.
 - Clicking pause calls player.pause() and dispatches SET_PLAYING false
 - Displays formatted current time and duration
 - Volume slider dispatches SET_VOLUME on change
-- Renders placeholder text for speed, mirror, loop, fullscreen
+- Renders placeholder text for speed, mirror, loop
 
 Run all tests. Everything should pass.
 ```
@@ -1196,7 +1198,11 @@ the delete functionality.
 
 Update SectionItem.tsx:
 
-- Double-clicking on the section name enters "edit mode"
+- Add an explicit edit/pencil button (✎) that appears on hover, next to the
+  delete button. Clicking it enters "edit mode". This avoids double-click
+  timing issues and is more discoverable.
+- Double-clicking on the section name also enters "edit mode" as a secondary
+  interaction.
 - In edit mode: replace the name text with a text input, pre-filled with
   current name, auto-focused and text-selected
 - On Enter or blur: commit the change — dispatch UPDATE_SECTION with new name
@@ -1252,6 +1258,9 @@ Update the creation mode banner (from Prompt 10):
 
 Verify the "Add New Section" button in SectionsSidebar:
 - Dispatches ENTER_CREATION_MODE (already done)
+- Entering creation mode MUST disable auto-loop (set isAutoLoopEnabled: false
+  in the ENTER_CREATION_MODE reducer case). This prevents the auto-loop
+  countdown from interfering with section creation.
 - When creation mode IS active: change button text to "Cancel" and style it
   differently (red-ish or muted), clicking dispatches CANCEL_CREATION_MODE
 - This gives users two ways to cancel: the button or Escape key
@@ -1651,7 +1660,7 @@ Wrap the controls area (PlayerControls + Timeline) in a container div:
 - When not visible: controls rendered with opacity-0, pointer-events-none
 - CSS transition for smooth fade: transition-opacity duration-300
 
-The sidebar is NOT affected by auto-hide (it's always visible outside fullscreen).
+The sidebar is NOT affected by auto-hide (it's always visible).
 
 ## Part 3: Apply cursor hiding
 
@@ -1675,84 +1684,15 @@ Run all tests. Everything should pass.
 
 ---
 
-## Prompt 23 — Fullscreen Mode + Section Overlay
+## Prompt 23 — [REMOVED]
 
 ```text
-Building on LoopFlow's auto-hide controls, implement fullscreen mode.
+This prompt has been removed. The fullscreen feature was removed because the
+Fullscreen API has inconsistent behavior across browsers and interfered with
+the sidebar-based workflow. The useFullscreen hook, FullscreenOverlay component,
+TOGGLE_FULLSCREEN action, and isFullscreen state have all been deleted.
 
-## Part 1: useFullscreen Hook (src/hooks/useFullscreen.ts)
-
-Signature:
-  useFullscreen(elementRef: RefObject<HTMLElement>): {
-    isFullscreen: boolean;
-    enterFullscreen: () => void;
-    exitFullscreen: () => void;
-    toggleFullscreen: () => void;
-  }
-
-Behavior:
-- enterFullscreen: call elementRef.current.requestFullscreen()
-  (with webkit/moz fallbacks for Safari)
-- exitFullscreen: call document.exitFullscreen()
-- Listen for 'fullscreenchange' event on document to track isFullscreen state
-- Sync with SessionContext: dispatch TOGGLE_FULLSCREEN when state changes
-- Handle promise rejection silently (some browsers deny fullscreen)
-- Cleanup listener on unmount
-
-## Part 2: FullscreenOverlay (src/components/FullscreenOverlay.tsx)
-
-Reads from SessionContext.
-
-- Only renders when state.isFullscreen is true
-- Positioned: fixed, top-right corner (top-4 right-4)
-- Displays: active section name or "No section selected"
-- Style: semi-transparent dark bg (bg-black/60), white text, rounded, px-3 py-1,
-  text-sm
-- Follows the same auto-hide behavior as controls (use the shared visibility
-  state from the parent)
-
-## Part 3: Fullscreen Layout Changes
-
-When fullscreen is active (state.isFullscreen):
-- Hide the SectionsSidebar (don't render it)
-- Hide the TopToolbar (don't render it)
-- The VideoPlayer takes up the full screen
-- The PlayerControls and Timeline still render (with auto-hide)
-- Render <FullscreenOverlay /> on top
-
-## Part 4: Fullscreen Button in PlayerControls
-
-Replace the "Fullscreen" placeholder:
-- Button with fullscreen icon (⛶ or simple SVG) at the right end of controls
-- On click: call toggleFullscreen()
-- When in fullscreen: icon changes to exit-fullscreen variant
-
-## Part 5: Wire Fullscreen Container
-
-In App.tsx (or a wrapper component):
-- Attach the fullscreen ref to the main app container (not just the video)
-  so that our custom controls render inside the fullscreen element
-- This ensures keyboard shortcuts, controls, and overlays all work in fullscreen
-
-## Part 6: Tests
-
-useFullscreen (src/hooks/__tests__/useFullscreen.test.tsx):
-- "isFullscreen is false initially"
-- "enterFullscreen calls requestFullscreen on element"
-- "exitFullscreen calls document.exitFullscreen"
-- (Note: Full Fullscreen API testing is limited in jsdom; test the logic,
-  mock the API)
-
-FullscreenOverlay (src/components/__tests__/FullscreenOverlay.test.tsx):
-- "renders nothing when not fullscreen"
-- "renders active section name when fullscreen"
-- "renders 'No section selected' when no active section in fullscreen"
-
-Layout:
-- "sidebar is hidden in fullscreen mode"
-- "toolbar is hidden in fullscreen mode"
-
-Run all tests. Everything should pass.
+No implementation needed for this prompt. Proceed to Prompt 24.
 ```
 
 ---
@@ -1784,18 +1724,17 @@ Audit all interactive elements for consistent styling:
 - Delete (X) button on sections: subtle until hover, then red
 - Input fields (pause duration, section name): dark bg, border, focus ring
 
-## Part 3: Responsive Sidebar
+## Part 3: Resizable Sidebar
 
-Make the sidebar resizable:
-- Add a drag handle on the left edge of the sidebar (thin vertical bar, 4px wide)
-- On drag: adjust sidebar width between min 200px and max 500px
-- Cursor: col-resize when hovering the drag handle
-- Default width: 300px
-
-Responsive breakpoints:
-- >= 1024px: sidebar visible by default
-- 768-1023px: sidebar collapsed by default, toggle button visible
-- < 768px: sidebar above/below video (stacked layout)
+Make the sidebar resizable via a drag handle:
+- Add a drag handle between the VideoPlayer and SectionsSidebar (thin vertical
+  bar, 4px wide, bg-gray-700, highlights to accent color on hover)
+- Drag handle: cursor col-resize, mousedown starts tracking, mousemove adjusts
+  sidebar width, mouseup stops tracking
+- Width constraints: min 200px, max 600px, default 300px
+- Set document.body cursor and userSelect during drag for smooth UX
+- Sidebar accepts a `width` prop instead of using a fixed CSS class
+- State lives in App.tsx (local state, not in the reducer)
 
 ## Part 4: Transition & Animation Polish
 
@@ -1867,8 +1806,7 @@ Prompt 1  (scaffold)
                                                                                          └── Prompt 20 (Load modal)
                                                                                               └── Prompt 21 (Keyboard shortcuts)
                                                                                                    └── Prompt 22 (Auto-hide)
-                                                                                                        └── Prompt 23 (Fullscreen)
-                                                                                                             └── Prompt 24 (Polish + integration)
+                                                                                                        └── Prompt 24 (Polish + resizable sidebar)
 ```
 
 ---

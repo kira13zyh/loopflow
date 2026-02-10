@@ -2,7 +2,11 @@ import { useSession } from '../../context/SessionContext'
 import { usePlayer } from '../../context/PlayerContext'
 import { SectionItem } from './SectionItem'
 
-export function SectionsSidebar() {
+interface SectionsSidebarProps {
+  width?: number
+}
+
+export function SectionsSidebar({ width = 300 }: SectionsSidebarProps) {
   const { state, dispatch } = useSession()
   const player = usePlayer()
 
@@ -32,7 +36,7 @@ export function SectionsSidebar() {
   }
 
   return (
-    <div className="w-[300px] bg-[#1a1a2e] border-l border-gray-700 flex flex-col shrink-0 h-full">
+    <div className="bg-[#1a1a2e] flex flex-col shrink-0 h-full" style={{ width: `${width}px` }}>
       <div className="p-3">
         <button
           onClick={handleAddSection}

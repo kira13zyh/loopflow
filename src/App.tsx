@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback } from 'react'
+import { useState, useRef, useCallback, useEffect } from 'react'
 import './App.css'
 import { SessionProvider, useSession } from './context/SessionContext'
 import { PlayerProvider } from './context/PlayerContext'
@@ -8,10 +8,8 @@ import { TopToolbar } from './components/TopToolbar'
 import { SectionsSidebar } from './components/Sections/SectionsSidebar'
 import { ErrorToast } from './components/Modals/ErrorToast'
 import { LoadNewVideoModal } from './components/Modals/LoadNewVideoModal'
-import { FullscreenOverlay } from './components/FullscreenOverlay'
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts'
 import { useAutoHide } from './hooks/useAutoHide'
-import { useFullscreen } from './hooks/useFullscreen'
 import { buildExportData, getExportFilename, downloadJson } from './utils/session'
 import type { ExportedSession, PlayerAdapter } from './types'
 
@@ -20,20 +18,47 @@ function AppContent() {
   const [error, setError] = useState<string | null>(null)
   const [showModal, setShowModal] = useState(false)
   const [playerAdapter, setPlayerAdapter] = useState<PlayerAdapter | null>(null)
+  const [sidebarWidth, setSidebarWidth] = useState(300)
+  const isResizingRef = useRef(false)
   const appRef = useRef<HTMLDivElement>(null)
 
-  const { isFullscreen } = useFullscreen(appRef)
   const { visible: controlsVisible, onMouseMove } = useAutoHide({
     containerRef: appRef,
     enabled: !!state.video,
   })
 
-  // Sync fullscreen state to context
-  if (isFullscreen !== state.isFullscreen) {
-    dispatch({ type: 'TOGGLE_FULLSCREEN' })
-  }
-
   useKeyboardShortcuts({ state, dispatch, player: playerAdapter })
+
+  // Sidebar resize logic
+  const handleResizeStart = useCallback((e: React.MouseEvent) => {
+    e.preventDefault()
+    isResizingRef.current = true
+    document.body.style.cursor = 'col-resize'
+    document.body.style.userSelect = 'none'
+  }, [])
+
+  useEffect(() => {
+    function handleMouseMove(e: MouseEvent) {
+      if (!isResizingRef.current) return
+      const containerWidth = appRef.current?.getBoundingClientRect().width ?? window.innerWidth
+      const newWidth = containerWidth - e.clientX
+      setSidebarWidth(Math.max(200, Math.min(600, newWidth)))
+    }
+
+    function handleMouseUp() {
+      if (!isResizingRef.current) return
+      isResizingRef.current = false
+      document.body.style.cursor = ''
+      document.body.style.userSelect = ''
+    }
+
+    window.addEventListener('mousemove', handleMouseMove)
+    window.addEventListener('mouseup', handleMouseUp)
+    return () => {
+      window.removeEventListener('mousemove', handleMouseMove)
+      window.removeEventListener('mouseup', handleMouseUp)
+    }
+  }, [])
 
   const handleAdapterChange = useCallback((adapter: PlayerAdapter | null) => {
     setPlayerAdapter(adapter)
@@ -117,21 +142,22 @@ function AppContent() {
         }`}
         onMouseMove={onMouseMove}
       >
-        {!state.isFullscreen && (
-          <TopToolbar
-            videoTitle={state.videoTitle}
-            isYouTube={state.video.type === 'youtube'}
-            onLoadNewVideo={handleLoadNewVideo}
-            onSaveSession={handleSaveSession}
-          />
-        )}
+        <TopToolbar
+          videoTitle={state.videoTitle}
+          isYouTube={state.video.type === 'youtube'}
+          onLoadNewVideo={handleLoadNewVideo}
+          onSaveSession={handleSaveSession}
+        />
 
         <div className="flex-1 flex min-h-0">
           <VideoPlayer onError={handleVideoError} onAdapterChange={handleAdapterChange} />
-          {!state.isFullscreen && <SectionsSidebar />}
+          {/* Resize handle */}
+          <div
+            className="w-1 bg-gray-700 hover:bg-[#4ECDC4] cursor-col-resize shrink-0 transition-colors"
+            onMouseDown={handleResizeStart}
+          />
+          <SectionsSidebar width={sidebarWidth} />
         </div>
-
-        {state.isFullscreen && <FullscreenOverlay />}
 
         <LoadNewVideoModal
           isOpen={showModal}

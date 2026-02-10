@@ -13,8 +13,9 @@ Load a dance tutorial, mark the sections you want to drill, and LoopFlow handles
 - **Mirror mode** — Flip the video horizontally so you can follow along without mentally reversing left and right.
 - **Keyboard shortcuts** — Space to play/pause, arrow keys to navigate sections, M to toggle mirror, Escape to cancel section creation.
 - **Session export/import** — Save your YouTube sessions (sections, speed, settings) as JSON. Import them later to pick up where you left off.
-- **Inline section editing** — Double-click a section name to rename it. Drag section boundaries on the timeline to adjust timing.
-- **Fullscreen mode** — Enter fullscreen for distraction-free practice with auto-hiding controls.
+- **Inline section editing** — Click the pencil icon (or double-click) to rename a section. Drag section boundaries on the timeline to adjust timing.
+- **Resizable sidebar** — Drag the sidebar edge to resize it between 200px and 600px for your preferred layout.
+- **Timeline scrubbing** — Click and drag on the timeline to scrub through the video. Works in both normal and section creation modes.
 
 ## Getting Started
 
@@ -70,7 +71,6 @@ App
     │   └── PlayerControls  — play/pause, speed, mirror, loop, volume
     ├── SectionsSidebar
     │   └── SectionItem     — color dot, name (editable), delete
-    ├── FullscreenOverlay
     └── LoadNewVideoModal
 ```
 
@@ -81,7 +81,6 @@ App
 | `useAutoLoop` | Watches `currentTime` against the active section's end time. Triggers a pause, optional silent wait, 3-2-1 countdown, then seeks back to the section start. |
 | `useKeyboardShortcuts` | Global `keydown` listener for Space, arrows, M, Escape. Ignores events when an input is focused. |
 | `useAutoHide` | Fades out controls and hides the cursor after 3 seconds of mouse inactivity. |
-| `useFullscreen` | Wraps the Fullscreen API with enter/exit/toggle and tracks state via `fullscreenchange` events. |
 
 ### Session I/O
 
@@ -96,7 +95,7 @@ src/
 │   ├── Sections/        — sidebar and section items
 │   └── Modals/          — error toast, load-new-video modal
 ├── context/             — SessionContext, PlayerContext
-├── hooks/               — useAutoLoop, useKeyboardShortcuts, useAutoHide, useFullscreen
+├── hooks/               — useAutoLoop, useKeyboardShortcuts, useAutoHide
 ├── types/               — TypeScript types and constants
 └── utils/               — pure functions (youtube, time, colors, validators, session)
 ```

@@ -150,7 +150,7 @@ Method 2 - Add Section Button:
 **Controls Behavior:**
 - Auto-hide after a few seconds of mouse inactivity
 - Reappear on mouse movement
-- Applies to both normal and fullscreen mode
+- Applies during normal operation
 
 ### 3.4 Keyboard Shortcuts
 
@@ -161,7 +161,6 @@ Method 2 - Add Section Button:
 - M: Toggle mirror on/off
 - Escape: Cancel section creation mode (if active)
 
-**All shortcuts work in fullscreen mode**
 
 ### 3.5 Visual Timeline & Section Indicators
 

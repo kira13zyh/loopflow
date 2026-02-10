@@ -136,12 +136,6 @@ export function PlayerControls() {
           className="w-20 h-1 accent-white"
           aria-label="Volume"
         />
-        <button
-          onClick={() => dispatch({ type: 'TOGGLE_FULLSCREEN' })}
-          className="text-xs px-2 py-1 bg-gray-700/50 text-gray-400 hover:text-white rounded transition-colors"
-        >
-          Fullscreen
-        </button>
       </div>
     </div>
   )

@@ -72,14 +72,13 @@ loopflow/
 │   │   │   ├── VideoPlayer.tsx       # Unified player wrapper
 │   │   │   ├── YouTubePlayer.tsx     # YouTube IFrame API integration
 │   │   │   ├── LocalPlayer.tsx       # HTML5 <video> integration
-│   │   │   ├── PlayerControls.tsx    # Play/pause, speed, mirror, volume, fullscreen
+│   │   │   ├── PlayerControls.tsx    # Play/pause, speed, mirror, volume
 │   │   │   ├── Timeline.tsx          # Scrubber + section markers
 │   │   │   └── CountdownOverlay.tsx  # "3, 2, 1" loop countdown
 │   │   ├── Sections/
 │   │   │   ├── SectionsSidebar.tsx   # Right sidebar with section list
 │   │   │   ├── SectionItem.tsx       # Individual section entry
 │   │   │   └── SectionCreator.tsx    # Section creation mode logic/UI
-│   │   ├── FullscreenOverlay.tsx     # Section name overlay in fullscreen
 │   │   └── Modals/
 │   │       ├── LoadNewVideoModal.tsx # "Save current session?" prompt
 │   │       └── ErrorToast.tsx        # Transient error messages
@@ -91,7 +90,6 @@ loopflow/
 │   │   ├── useAutoLoop.ts       # Auto-loop + countdown logic
 │   │   ├── useKeyboardShortcuts.ts # Global keyboard listener
 │   │   ├── useAutoHide.ts       # Mouse inactivity timer for controls
-│   │   └── useFullscreen.ts     # Fullscreen API wrapper
 │   ├── utils/
 │   │   ├── youtube.ts           # URL parsing, video ID extraction
 │   │   ├── time.ts              # Timestamp formatting (seconds <-> "M:SS")
@@ -213,7 +211,6 @@ interface SessionState {
   volume: number;                // 0-100
 
   // UI Mode
-  isFullscreen: boolean;
   creationMode: CreationMode;
   controlsVisible: boolean;
 }
@@ -241,7 +238,7 @@ type SessionAction =
   | { type: 'SET_PLAYING'; isPlaying: boolean }
   | { type: 'SET_CURRENT_TIME'; time: number }
   | { type: 'SET_VOLUME'; volume: number }
-  | { type: 'TOGGLE_FULLSCREEN' }
+
   | { type: 'ENTER_CREATION_MODE' }
   | { type: 'SET_CREATION_START'; time: number }
   | { type: 'CANCEL_CREATION_MODE' }
@@ -333,11 +330,11 @@ When a section is deleted, its color becomes available for reuse.
 
 ### 4.4 PlayerControls
 
-**Responsibility:** Play/pause, speed, mirror, auto-loop, volume, fullscreen.
+**Responsibility:** Play/pause, speed, mirror, auto-loop, volume.
 
 **Layout (left to right):**
 ```
-[Play/Pause] [Time Display] [Speed Selector] [Mirror] [Auto-Loop] [Pause Duration] [Volume] [Fullscreen]
+[Play/Pause] [Time Display] [Speed Selector] [Mirror] [Auto-Loop] [Pause Duration] [Volume]
 ```
 
 **Speed selector:** Row of buttons for each preset speed. Active speed highlighted.
@@ -377,15 +374,6 @@ When a section is deleted, its color becomes available for reuse.
 - Section name (editable inline on double-click or edit icon)
 - Delete button (X icon, no confirmation prompt)
 - Click: sets active section, seeks video to `startTime`, starts playing, disables auto-loop
-
-### 4.7 FullscreenOverlay
-
-**Responsibility:** Minimal overlay in fullscreen mode.
-
-**Rendering:**
-- Top-right corner: current section name/timestamp
-- Same auto-hide behavior as controls
-- Semi-transparent background for readability
 
 ---
 
@@ -506,12 +494,9 @@ function navigateSection(sections: Section[], currentId: string | null, directio
 
 ### 5.6 Fullscreen
 
-- Use the Fullscreen API: `element.requestFullscreen()` / `document.exitFullscreen()`
-- Fullscreen the main app container (not just the video) so custom controls render
-- Hides sidebar
-- Shows `FullscreenOverlay` with current section name
-- All keyboard shortcuts remain active
-- Controls auto-hide behavior unchanged
+**Note:** Fullscreen mode has been removed from the application. The Fullscreen
+API had inconsistent behavior across browsers and interfered with the sidebar
+workflow.
 
 ---
 
@@ -599,7 +584,6 @@ function useKeyboardShortcuts(dispatch: Dispatch<SessionAction>, state: SessionS
 }
 ```
 
-- All shortcuts work in fullscreen mode (events bubble through fullscreen element)
 - `e.preventDefault()` on Space to prevent page scroll, on arrows to prevent timeline scrub conflicts
 
 ---
@@ -761,8 +745,8 @@ function validateImport(data: unknown): { valid: boolean; session?: ExportedSess
 
 - Inactivity timeout: **3 seconds**
 - Fade transition: **300ms**
-- Applies to: PlayerControls, Timeline, FullscreenOverlay
-- Does NOT apply to: SectionsSidebar (always visible outside fullscreen)
+- Applies to: PlayerControls, Timeline
+- Does NOT apply to: SectionsSidebar (always visible)
 
 ### Responsive Behavior
 
@@ -903,7 +887,6 @@ function validateImport(data: unknown): { valid: boolean; session?: ExportedSess
 - Arrow keys navigate sections
 - M toggles mirror
 - Escape cancels creation mode
-- Shortcuts work in fullscreen
 
 **Test Suite 5: Session Management**
 - Export session, verify JSON file downloaded
@@ -913,14 +896,7 @@ function validateImport(data: unknown): { valid: boolean; session?: ExportedSess
 - Don't Save -> load new -> verify clean state
 - Cancel -> verify session unchanged
 
-**Test Suite 6: Fullscreen**
-- Enter fullscreen, verify sidebar hidden
-- Verify section overlay appears in top-right
-- Verify controls auto-hide after inactivity
-- Verify keyboard shortcuts work
-- Exit fullscreen, verify sidebar returns
-
-**Test Suite 7: Edge Cases**
+**Test Suite 6: Edge Cases**
 - Create section with startTime = 0
 - Create section at very end of video
 - Create many sections (20+), verify no lag

@@ -45,7 +45,6 @@ export interface SessionState {
   currentTime: number
   volume: number
 
-  isFullscreen: boolean
   creationMode: CreationMode
   controlsVisible: boolean
 }
@@ -95,7 +94,7 @@ export type SessionAction =
   | { type: 'SET_PLAYING'; isPlaying: boolean }
   | { type: 'SET_CURRENT_TIME'; time: number }
   | { type: 'SET_VOLUME'; volume: number }
-  | { type: 'TOGGLE_FULLSCREEN' }
+
   | { type: 'ENTER_CREATION_MODE' }
   | { type: 'SET_CREATION_START'; time: number }
   | { type: 'CANCEL_CREATION_MODE' }
